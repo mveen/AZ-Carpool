@@ -23,7 +23,7 @@ import { renderDeviationTab } from './ui-deviation.js';
 import { renderMatchesTab } from './ui-matches.js';
 import { calculateMatchDistances, currentMatchList, refreshMatchesIfStale } from './matches.js';
 import { readFamilyForm } from './ui-profile.js';
-import { computeDepartureTime, carWaits, computeRideDeparture, effectiveCars, eligibleDrivers, girlsFor, groupsFor, isFlex, ownCarWarning, planOptions, planPeriodRooster, planPeriodShift } from './rides.js';
+import { computeDepartureTime, carWaits, rideDepartureAfter, effectiveCars, eligibleDrivers, girlsFor, groupsFor, isFlex, ownCarWarning, planOptions, planPeriodRooster, planPeriodShift } from './rides.js';
 import { carStdId, normalizeLocations } from './locations.js';
 import { applyOv, keepOv, keepTimes, ovIds } from './ov.js';
 import { logError, purgeOldErrorLogs } from './error-log.js';
@@ -821,7 +821,7 @@ export async function saveDeviationCars(day,direction,cars){
 export function returnByPublicTransportDoc(day,girlId,on,direction='terug'){
   refreshWeekKey();
   const cur = currentDeviationDoc(day,direction);
-  const r = applyOv({cars:effectiveCars(day,direction), ovGirlIds:ovIds(cur), ovFrom:(cur&&cur.ovFrom)||{}}, girlId, on, ids=>computeRideDeparture(day,direction,ids));
+  const r = applyOv({cars:effectiveCars(day,direction), ovGirlIds:ovIds(cur), ovFrom:(cur&&cur.ovFrom)||{}}, girlId, on, (ids,car)=>rideDepartureAfter(day,direction,car,ids));
   const extra = { ...(r.ovGirlIds.length? {ovGirlIds:r.ovGirlIds, ovFrom:r.ovFrom} : {}), ...keepTimes(cur) };
   return { key:deviationKey(day,direction), doc:{day,direction,weekKey:S.currentWeekKey,expiresAt:deviationExpiryMs(),cars:cleanCars(r.cars),...extra} };
 }

@@ -544,6 +544,19 @@ await testAsync('moving a child offers one button per other car and shows "Onged
   assert.match(text(dom.html('tab-deviation')), /verplaatst\. Ongedaan/);
 });
 
+await testAsync('a time set by hand stays when a speelster is moved or removed afterwards (user feedback: time jumped back)', async () => {
+  const cars = [{ driverFamilyId: 'f1', girlIds: ['f1', 'f2'], departureTime: '07:30' }, { driverFamilyId: 'f3', girlIds: ['f6'], departureTime: '07:30' }];
+  const fake = useFakeDb({ ...sampleDbSeed(), 'deviations/Ma_heen': dev1(cars).Ma_heen });
+  renderOpen(sampleCoordinatorState, { deviationDay: 'Ma', deviations: dev1(cars) });
+  await fire('.devDeptimeInp', { dataset: { day: 'Ma', direction: 'heen', caridx: '0' }, value: '06:45' }, 'onchange');
+  assert.equal(fake.get('deviations/Ma_heen').cars[0].departureTime, '06:45');
+  syncDev(fake);
+  await fire('[data-devmove]', { dataset: { day: 'Ma', direction: 'heen', caridx: '0', girl: 'f2', devmove: '1' } });
+  assert.equal(fake.get('deviations/Ma_heen').cars[0].departureTime, '06:45', 'the car she left keeps the time set by hand');
+  syncDev(fake);
+  await fire('.devRemoveBtn', { dataset: { day: 'Ma', direction: 'heen', caridx: '0', girl: 'f1' } });
+  assert.equal(fake.get('deviations/Ma_heen').cars[0].departureTime, '06:45', 'removing keeps it too');
+});
 test('Ritbeurs: only while the switch is on is the tab Vervanger; off leaves the pointer to Tijden wijzigen (weekrooster family)', () => {
   const off = render(sampleParentState, { ritbeurs: { on: false } });
   assert.doesNotMatch(off, /data-rbview|Zoekt een vervanger/); assert.match(off, /id="wrOpenFlow"/);

@@ -117,6 +117,16 @@ export function computeRideDeparture(day,direction,girlIds, st=S){
   return pureComputeDepartureTime(direction, minutesList, st.settings.travelLeadMinutes||60);
 }
 
+// The departure time of a car after its passengers change (a speelster in or out). A time the coordinator set by hand
+// (it differs from what the old passengers would give) stays; only a time that was the calculated one is calculated again.
+// Without this, changing the time first and then moving a speelster made the time jump back (user feedback, 2026-12).
+export function rideDepartureAfter(day,direction,car,newGirlIds, st=S){
+  const fresh = computeRideDeparture(day,direction,newGirlIds, st);
+  const cur = car && car.departureTime;
+  if(!cur) return fresh;
+  return cur===computeRideDeparture(day,direction,car.girlIds||[], st)? fresh : cur;
+}
+
 export function fam(id, st=S){return st.families[id]||{parentName:"?",girlName:"?",capacity:4,schedule:{},availability:{}};}
 
 // "capacity" as entered/stored is the TOTAL car capacity including the driver's own seat.

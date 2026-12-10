@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 import { esc, foldHtml, hapticTap, locationsCfg, openChoiceSheet, phIcon, renderLoadingIfNeeded, showToast, twoStepConfirm } from './ui-common.js';
 import { ATC_NAME, CITY_AFC, CITY_ATC, FREE_TEXT_MAX, arrivalPlaces, carStdId, destinationFor, freeText, routeLabel } from './locations.js';
-import { activeDeviation, computeRideDeparture, ownCarWarning, ownCarBrokenNames, driverNameHtml, effectiveCars, fam, famTime, girlName, isAvailable, isFlex, ovGirlsFor, seats, shownTime, sortFamEntriesByGirl, sortGirlIds, tripReserveIds, unplacedFor } from './rides.js';
+import { activeDeviation, rideDepartureAfter, ownCarWarning, ownCarBrokenNames, driverNameHtml, effectiveCars, fam, famTime, girlName, isAvailable, isFlex, ovGirlsFor, seats, shownTime, sortFamEntriesByGirl, sortGirlIds, tripReserveIds, unplacedFor } from './rides.js';
 import { S } from './state.js';
 import { db, recordLastUpdate, saveDeviationCars } from './data.js';
 import { buildConclusieMessage, reserveAskText } from './message-texts.js';
@@ -403,7 +403,7 @@ export function attachDeviationHandlers(){
     const prev=snapshot(day,direction);
     const cars=effectiveCars(day,direction);
     const newGirlIds=cars[idx].girlIds.filter(id=>id!==girl);
-    cars[idx]={...cars[idx], girlIds:newGirlIds, departureTime: computeRideDeparture(day,direction,newGirlIds)};
+    cars[idx]={...cars[idx], girlIds:newGirlIds, departureTime: rideDepartureAfter(day,direction,cars[idx],newGirlIds)};
     const ok = await saveDeviationCars(day,direction,cars);
     if(ok) afterChange(day,direction,idx,prev,girlName(girl)+t('deviation.verwijderd_uit_deze_auto'));
   });
@@ -415,8 +415,8 @@ export function attachDeviationHandlers(){
     const newTo=[...cars[toIdx].girlIds, girl];
     const toSeatsAvail = cars[toIdx].driverFamilyId? seats(fam(cars[toIdx].driverFamilyId)) : null;
     const overfull = toSeatsAvail!=null && newTo.length>toSeatsAvail;
-    cars[fromIdx]={...cars[fromIdx], girlIds:newFrom, departureTime: computeRideDeparture(day,direction,newFrom)};
-    cars[toIdx]={...cars[toIdx], girlIds:newTo, departureTime: computeRideDeparture(day,direction,newTo)};
+    cars[fromIdx]={...cars[fromIdx], girlIds:newFrom, departureTime: rideDepartureAfter(day,direction,cars[fromIdx],newFrom)};
+    cars[toIdx]={...cars[toIdx], girlIds:newTo, departureTime: rideDepartureAfter(day,direction,cars[toIdx],newTo)};
     const ok = await saveDeviationCars(day,direction,cars);
     if(ok){
       const ownKey = `${day}|${direction}`;
@@ -466,7 +466,7 @@ export function attachDeviationHandlers(){
     const newTo=[...cars[toIdx].girlIds, girl];
     const toSeatsAvail = cars[toIdx].driverFamilyId? seats(fam(cars[toIdx].driverFamilyId)) : null;
     const overfull = toSeatsAvail!=null && newTo.length>toSeatsAvail;
-    cars[toIdx]={...cars[toIdx], girlIds:newTo, departureTime: computeRideDeparture(day,direction,newTo)};
+    cars[toIdx]={...cars[toIdx], girlIds:newTo, departureTime: rideDepartureAfter(day,direction,cars[toIdx],newTo)};
     S.devPick[`${day}|${direction}|${toIdx}`]=false;
     const ok = await saveWithUndo(day,direction,prev,cars,girlName(girl)+t('deviation.toegevoegd'));
     if(ok && overfull) showToast(t('deviation.deze_auto_zit_nu_vol_2', { p1: newTo.length, p2: toSeatsAvail }), {icon:'warning'});

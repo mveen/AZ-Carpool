@@ -28,6 +28,11 @@ test('marking takes the girl out of her car, remembers the driver and recalculat
   assert.deepEqual(r.cars[1].girlIds, ['c']);
   assert.deepEqual(r.ovGirlIds, ['a']); assert.deepEqual(r.ovFrom, { a: 'd1' });
 });
+test('departureFor gets the car as it was, so a time set by hand can be kept', () => {
+  const seen = [];
+  applyOv({ cars: cars() }, 'a', true, (ids, was) => { seen.push([ids, was && was.girlIds, was && was.driverFamilyId]); return 'x'; });
+  assert.deepEqual(seen, [[['b'], ['a', 'b'], 'd1']]);
+});
 test('a girl who is in no car can still be marked (she drops out of the "not planned" list)', () => {
   const r = applyOv({ cars: cars() }, 'z', true, dep);
   assert.deepEqual(r.ovGirlIds, ['z']); assert.deepEqual(r.ovFrom, { z: null });
