@@ -17,7 +17,7 @@ import {
   fam, seats, playerSeats, familyRiding, girlName, plainGirlName, plainDriverName, famTime, isAvailable, activeDeviation, effectiveCars,
   girlsFor, groupsFor, alreadyGrouped, eligibleDrivers, availableDrivers, sortByShiftPriority, computeDepartureTime,
   planOptions, ownCarWarning, ownCarBrokenNames, unplacedFor, carsCountFor, tripReserveIds, timeToMinutes,
-  baseCars, periodShift, periodTimeFor, rideTime, girlsForRide, computeRideDeparture,
+  baseCars, periodShift, periodTimeFor, rideTime, girlsForRide, computeRideDeparture, rideDepartureAfter,
   carWaits, shownTime, setAskedTimeOf, periodRidersFor, periodCarsFor, periodUnplacedFor, periodDeparture, periodEligibleDrivers, planPeriodShift, planPeriodRooster,
 } from '../rides.js';
 
@@ -413,6 +413,13 @@ test('computeRideDeparture: heen leaves early for the earliest, terug waits for 
   assert.equal(computeRideDeparture('Di', 'terug', ['f2', 'f1'], st), '17:30');
   assert.equal(computeDepartureTime('Di', 'terug', ['f2', 'f6', 'f5'], st), '17:30', 'the standard function still uses the standard times');
   assert.equal(computeRideDeparture('Ma', 'heen', ['f1', 'f2'], pst()), computeDepartureTime('Ma', 'heen', ['f1', 'f2'], pst()));
+});
+test('rideDepartureAfter: a calculated time is calculated again, a time set by hand stays (user feedback: time jumped back)', () => {
+  const st = pst();
+  const calc = computeRideDeparture('Di', 'terug', ['f2', 'f6', 'f5'], st);
+  assert.equal(rideDepartureAfter('Di', 'terug', { girlIds: ['f2', 'f6', 'f5'], departureTime: calc }, ['f2', 'f1'], st), computeRideDeparture('Di', 'terug', ['f2', 'f1'], st));
+  assert.equal(rideDepartureAfter('Di', 'terug', { girlIds: ['f2', 'f6', 'f5'], departureTime: '19:05' }, ['f2', 'f1'], st), '19:05');
+  assert.equal(rideDepartureAfter('Di', 'terug', { girlIds: ['f2'] }, ['f2', 'f1'], st), computeRideDeparture('Di', 'terug', ['f2', 'f1'], st), 'no time yet: calculated');
 });
 test('unplacedFor "week": uses the riders of the temporary rooster; "standard" is untouched', () => {
   const st = pst({ periodCars: { ...pst().periodCars, '2026-10-26_2026-10-29_terug': shiftDoc('2026-10-29', 'terug', []) } });

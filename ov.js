@@ -5,7 +5,8 @@
 export function ovIds(dev){ return dev && Array.isArray(dev.ovGirlIds) ? dev.ovGirlIds : []; }
 export function isOv(dev, girlId){ return ovIds(dev).includes(girlId); }
 
-// state: { cars, ovGirlIds, ovFrom }. departureFor(girlIds) -> the departure time of a car with those girls.
+// state: { cars, ovGirlIds, ovFrom }. departureFor(girlIds, car) -> the departure time of that car with those girls
+// (car = the car as it was, so a time set by hand can be kept).
 // on=true : take her out of her car (remembering whose car) and mark her.
 // on=false: unmark her and put her back in the car of the same driver, when that car still exists.
 export function applyOv(state, girlId, on, departureFor){
@@ -15,14 +16,14 @@ export function applyOv(state, girlId, on, departureFor){
   if(on){
     const from = cars.find(c=>c.girlIds.includes(girlId));
     ovFrom[girlId] = from ? (from.driverFamilyId||null) : null;
-    if(from){ from.girlIds = from.girlIds.filter(id=>id!==girlId); from.departureTime = departureFor(from.girlIds); }
+    if(from){ const was={...from}; from.girlIds = from.girlIds.filter(id=>id!==girlId); from.departureTime = departureFor(from.girlIds, was); }
     if(!ovGirlIds.includes(girlId)) ovGirlIds.push(girlId);
   } else {
     const driver = ovFrom[girlId];
     delete ovFrom[girlId];
     ovGirlIds = ovGirlIds.filter(id=>id!==girlId);
     const back = driver ? cars.find(c=>c.driverFamilyId===driver && !c.girlIds.includes(girlId)) : null;
-    if(back){ back.girlIds.push(girlId); back.departureTime = departureFor(back.girlIds); }
+    if(back){ const was={...back, girlIds:[...back.girlIds]}; back.girlIds.push(girlId); back.departureTime = departureFor(back.girlIds, was); }
   }
   return { cars, ovGirlIds, ovFrom };
 }

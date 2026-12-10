@@ -921,6 +921,14 @@ await testAsync('another edit of the terug cars keeps the mark; putting her in a
   await withFakeNowAsync(NOW, () => saveDeviationCars('Ma', 'terug', [{ ...cars[0], girlIds: ['f1', 'f2', 'f6'] }]));
   assert.ok(!('ovGirlIds' in fake.get('deviations/Ma_terug')));
 });
+await testAsync('a departure time set by hand stays when a girl is marked "rijdt niet mee" (user feedback: time jumped back)', async () => {
+  const fake = useFakeDb(sampleDbSeed()); sampleParentState();
+  const base = (await withFakeNowAsync(NOW, async () => returnByPublicTransportDoc('Ma', 'f6', false))).doc.cars;
+  S.deviations = { Ma_terug: { day: 'Ma', direction: 'terug', weekKey: WEEK_KEY, expiresAt: 1791500000000, cars: base.map(c => ({ ...c, departureTime: '18:40' })) } };
+  const r = await withFakeNowAsync(NOW, async () => returnByPublicTransportDoc('Ma', 'f6', true));
+  assert.equal(r.doc.cars[0].departureTime, '18:40');
+  assert.equal(fake.get('deviations/Ma_terug'), undefined);
+});
 await testAsync('a mark from last week is not carried over into this week', async () => {
   const fake = useFakeDb(sampleDbSeed()); sampleParentState({ deviations: { Ma_terug: { day: 'Ma', direction: 'terug', weekKey: '2026-W39', expiresAt: 1, cars: [], ovGirlIds: ['f3'], ovFrom: { f3: null } } } });
   await withFakeNowAsync(NOW, () => saveDeviationCars('Ma', 'terug', [{ driverFamilyId: 'f2', girlIds: ['f2'], departureTime: '17:30' }]));
